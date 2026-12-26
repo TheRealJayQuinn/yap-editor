@@ -5,9 +5,13 @@ Four MCP servers, set up two different ways depending on how each authenticates.
 | Server | How it's set up | Auth | Where |
 |--------|-----------------|------|-------|
 | **Playwright** | `.mcp.json` (stdio) | none | Runs inside the session VM |
-| **Perplexity** | `.mcp.json` (HTTP) | API key (Bearer) | Needs egress + `PERPLEXITY_API_KEY` |
 | **Composio** | claude.ai **Connector** | OAuth | Bypasses VM egress |
 | **Firecrawl** | claude.ai **Connector** | OAuth / account sign-in | Bypasses VM egress |
+| **Perplexity** | claude.ai **Connector** | account sign-in | Bypasses VM egress |
+
+> **Status:** all four connected. Composio, Firecrawl, and Perplexity run as
+> claude.ai Connectors (their `mcp__*` tools load automatically in sessions).
+> Only Playwright lives in `.mcp.json`.
 
 ## Why two approaches
 
@@ -37,26 +41,22 @@ Connectors sync into cloud coding sessions automatically once authenticated.
 
 ---
 
-## Perplexity — `.mcp.json` + egress + env var
+## Perplexity — Connector
 
-Configured in [`.mcp.json`](./.mcp.json) with `Authorization: Bearer
-${PERPLEXITY_API_KEY}`. To make it connect:
+Perplexity is connected as a claude.ai **Connector** (claude.ai → Settings →
+Connectors), so its `mcp__Perplexity__*` tools load automatically in sessions
+and bypass the VM egress allowlist.
 
-**Cloud sessions** — at [claude.ai/code](https://claude.ai/code) → environment →
-**Configure**:
-- **Network access = `Custom`**, add `api.perplexity.ai` (tick "Also include
-  default list of common package managers").
-- Add env var `PERPLEXITY_API_KEY = pplx-...`
-  > ⚠️ No secrets store yet — env vars are readable by anyone who can use the
-  > environment.
-- Start a fresh session.
+> Note: Perplexity's MCP authenticates with an API key, not OAuth, so the raw
+> `.mcp.json` route needs the environment's egress to allow `api.perplexity.ai`
+> plus a `PERPLEXITY_API_KEY` env var. The Connector avoids both, so we use it
+> instead and keep `.mcp.json` limited to Playwright.
 
-**Local** — full network access, add at local scope:
+**Local alternative** (full network access, no egress config):
 ```bash
 claude mcp add --transport http perplexity https://api.perplexity.ai/mcp \
   --header "Authorization: Bearer YOUR_PPLX_KEY"
 ```
-
 Get a paid key at [perplexity.ai](https://perplexity.ai) → Settings → API.
 
 ---
